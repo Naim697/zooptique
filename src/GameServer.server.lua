@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local DataStoreService = game:GetService("DataStoreService")
+local Lighting = game:GetService("Lighting")
 
 local RNG = Random.new()
 
@@ -292,19 +293,21 @@ local function buildCreatureModel(species, variant, position, id)
 	})
 	head.Parent = model
 
-	local earLeft = buildPart({
-		Name = "EarLeft",
-		Size = Vector3.new(s * 0.14, s * 0.35, s * 0.1),
-		CFrame = head.CFrame * CFrame.new(-s * 0.18, s * 0.42, 0),
-		Color = color,
-		CanCollide = false,
-	})
-	earLeft.Parent = model
+	if species.name ~= "Lapin" then
+		local earLeft = buildPart({
+			Name = "EarLeft",
+			Size = Vector3.new(s * 0.14, s * 0.35, s * 0.1),
+			CFrame = head.CFrame * CFrame.new(-s * 0.18, s * 0.42, 0),
+			Color = color,
+			CanCollide = false,
+		})
+		earLeft.Parent = model
 
-	local earRight = earLeft:Clone()
-	earRight.Name = "EarRight"
-	earRight.CFrame = head.CFrame * CFrame.new(s * 0.18, s * 0.42, 0)
-	earRight.Parent = model
+		local earRight = earLeft:Clone()
+		earRight.Name = "EarRight"
+		earRight.CFrame = head.CFrame * CFrame.new(s * 0.18, s * 0.42, 0)
+		earRight.Parent = model
+	end
 
 	local tail = buildPart({
 		Name = "Tail",
@@ -314,6 +317,79 @@ local function buildCreatureModel(species, variant, position, id)
 		CanCollide = false,
 	})
 	tail.Parent = model
+
+	for i = 1, 4 do
+		local legX = (i % 2 == 0) and 1 or -1
+		local legZ = (i <= 2) and 1 or -1
+		local leg = buildPart({
+			Name = "Leg" .. i,
+			Size = Vector3.new(s * 0.16, s * 0.5, s * 0.16),
+			CFrame = body.CFrame * CFrame.new(legX * s * 0.35, -s * 0.45, legZ * s * 0.5),
+			Color = color,
+			CanCollide = false,
+		})
+		leg.Parent = model
+	end
+
+	local snout = buildPart({
+		Name = "Snout",
+		Size = Vector3.new(s * 0.25, s * 0.2, s * 0.3),
+		CFrame = head.CFrame * CFrame.new(0, -s * 0.08, -s * 0.38),
+		Color = Color3.fromRGB(70, 55, 45),
+		CanCollide = false,
+	})
+	snout.Parent = model
+
+	if species.name == "Cerf" then
+		for _, side in { -1, 1 } do
+			local antler = buildPart({
+				Name = "Antler",
+				Size = Vector3.new(s * 0.08, s * 0.5, s * 0.08),
+				CFrame = head.CFrame * CFrame.new(side * s * 0.2, s * 0.55, 0) * CFrame.Angles(0, 0, math.rad(side * 25)),
+				Color = Color3.fromRGB(160, 130, 90),
+				CanCollide = false,
+			})
+			antler.Parent = model
+			local antlerBranch = buildPart({
+				Name = "AntlerBranch",
+				Size = Vector3.new(s * 0.06, s * 0.3, s * 0.06),
+				CFrame = antler.CFrame * CFrame.new(side * s * 0.1, s * 0.2, 0) * CFrame.Angles(0, 0, math.rad(side * 40)),
+				Color = Color3.fromRGB(160, 130, 90),
+				CanCollide = false,
+			})
+			antlerBranch.Parent = model
+		end
+	elseif species.name == "Aigle" then
+		for _, side in { -1, 1 } do
+			local wing = buildPart({
+				Name = "Wing",
+				Size = Vector3.new(s * 0.9, s * 0.08, s * 0.6),
+				CFrame = body.CFrame * CFrame.new(side * s * 0.7, s * 0.15, 0) * CFrame.Angles(0, 0, math.rad(side * 12)),
+				Color = Color3.fromRGB(70, 62, 54),
+				CanCollide = false,
+			})
+			wing.Parent = model
+		end
+		local beak = buildPart({
+			Name = "Beak",
+			Size = Vector3.new(s * 0.14, s * 0.14, s * 0.3),
+			CFrame = head.CFrame * CFrame.new(0, -s * 0.05, -s * 0.42),
+			Color = Color3.fromRGB(240, 170, 50),
+			CanCollide = false,
+		})
+		beak.Parent = model
+	elseif species.name == "Lapin" then
+		for _, side in { -1, 1 } do
+			local bigEar = buildPart({
+				Name = "BigEar",
+				Size = Vector3.new(s * 0.14, s * 0.55, s * 0.08),
+				CFrame = head.CFrame * CFrame.new(side * s * 0.16, s * 0.5, 0) * CFrame.Angles(math.rad(-8), 0, math.rad(side * 10)),
+				Color = color,
+				CanCollide = false,
+			})
+			bigEar.Parent = model
+		end
+	end
 
 	local eyeLeft = buildPart({
 		Name = "EyeLeft",
@@ -875,4 +951,7 @@ task.spawn(function()
 end)
 
 buildArena()
+Lighting.ClockTime = 14.5
+Lighting.Brightness = 2.2
+Lighting.OutdoorAmbient = Color3.fromRGB(120, 130, 145)
 initialSpawn()

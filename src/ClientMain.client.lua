@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -41,6 +42,90 @@ local state = {
 local scoped = false
 local lastShot = 0
 local shopOpen = false
+
+local playSound do
+	function playSound(soundName, playbackSpeed, volume)
+		local sound = Instance.new("Sound")
+		sound.SoundId = "rbxasset://sounds/" .. soundName
+		sound.PlaybackSpeed = playbackSpeed or 1
+		sound.Volume = volume or 0.5
+		sound.Parent = camera
+		sound:Play()
+		Debris:AddItem(sound, 3)
+	end
+end
+
+local viewmodelParts = {}
+local barrelPart
+
+local function buildViewmodel()
+	local model = Instance.new("Model")
+	model.Name = "RifleViewmodel"
+
+	local function addPart(name, size, color, material, offset)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.Color = color
+		part.Material = material
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Massless = true
+		viewmodelParts[part] = offset
+		part.Parent = model
+		return part
+	end
+
+	addPart("Crosse", Vector3.new(0.22, 0.3, 1.1), Color3.fromRGB(112, 76, 46), Enum.Material.Wood, Vector3.new(0, -0.05, 0.95))
+	addPart("Corps", Vector3.new(0.16, 0.16, 1.5), Color3.fromRGB(45, 45, 52), Enum.Material.Metal, Vector3.new(0, 0, 0.2))
+	barrelPart = addPart("Canon", Vector3.new(0.09, 0.09, 1.1), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, Vector3.new(0, 0.02, -0.85))
+	addPart("Lunette", Vector3.new(0.12, 0.12, 0.5), Color3.fromRGB(20, 20, 24), Enum.Material.Metal, Vector3.new(0, 0.17, 0.1))
+	addPart("Poignee", Vector3.new(0.12, 0.35, 0.16), Color3.fromRGB(60, 42, 26), Enum.Material.Wood, Vector3.new(0, -0.2, 0.55))
+
+	model.Parent = camera
+	return model
+end
+
+local viewmodel = buildViewmodel()
+
+RunService.RenderStepped:Connect(function()
+	local hipCFrame = scoped and CFrame.new(0, -0.11, -0.6) or CFrame.new(0.38, -0.32, -0.95)
+	local base = camera.CFrame * hipCFrame
+	for part, offset in viewmodelParts do
+		part.CFrame = base * CFrame.new(offset)
+	end
+end)
+
+local function drawMuzzleFlash()
+	if not barrelPart then
+		return
+	end
+	local muzzle = barrelPart.CFrame * CFrame.new(0, 0, -0.65)
+	local flash = Instance.new("Part")
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CanQuery = false
+	flash.CanTouch = false
+	flash.Material = Enum.Material.Neon
+	flash.Color = Color3.fromRGB(255, 220, 120)
+	flash.Shape = Enum.PartType.Ball
+	flash.Size = Vector3.new(0.35, 0.35, 0.35)
+	flash.CFrame = muzzle
+	flash.Parent = camera
+
+	local light = Instance.new("PointLight")
+	light.Brightness = 3
+	light.Range = 8
+	light.Color = flash.Color
+	light.Parent = flash
+
+	local tween = TweenService:Create(flash, TweenInfo.new(0.12), { Transparency = 1, Size = Vector3.new(0.6, 0.6, 0.6) })
+	tween:Play()
+	Debris:AddItem(flash, 0.2)
+end
 
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -477,6 +562,8 @@ local function shoot()
 		hitPosition = result.Position
 	end
 	drawBeam(origin + direction * 2, hitPosition)
+	drawMuzzleFlash()
+	playSound("snap.mp3", 0.55, 0.6)
 
 	shootEvent:FireServer(origin, direction)
 end
@@ -488,6 +575,10 @@ local function setScoped(active)
 	scoped = active
 	scopeFrame.Visible = active
 	crosshair.Visible = not active
+
+	if active then
+		playSound("swoosh.wav", 1.4, 0.35)
+	end
 
 	local targetFov = active and state.zoomFov or 70
 	local tween = TweenService:Create(camera, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = targetFov })
@@ -526,10 +617,88 @@ syncEvent.OnClientEvent:Connect(function(payload)
 	end
 end)
 
+local function showHitMarker()
+	local marker = Instance.new("Frame")
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	marker.Position = UDim2.fromScale(0.5, 0.5)
+	marker.Size = UDim2.fromOffset(26, 26)
+	marker.BackgroundTransparency = 1
+	marker.Parent = screenGui
+
+	for _, rotation in { 45, -45 } do
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position = UDim2.fromScale(0.5, 0.5)
+		line.Size = UDim2.fromOffset(24, 3)
+		line.Rotation = rotation
+		line.BackgroundColor3 = Color3.fromRGB(255, 240, 150)
+		line.BorderSizePixel = 0
+		line.Parent = marker
+	end
+
+	local tween = TweenService:Create(marker, TweenInfo.new(0.35), { Size = UDim2.fromOffset(40, 40) })
+	tween:Play()
+	task.delay(0.35, function()
+		marker:Destroy()
+	end)
+end
+
 notifyEvent.OnClientEvent:Connect(function(text)
 	if type(text) == "string" then
 		notify(text)
+		if string.find(text, "✅", 1, true) then
+			showHitMarker()
+			playSound("electronicpingshort.wav", 1.15, 0.5)
+		elseif string.find(text, "💨", 1, true) then
+			playSound("swoosh.wav", 0.9, 0.5)
+		elseif string.find(text, "🎯", 1, true) then
+			playSound("electronicpingshort.wav", 0.75, 0.5)
+		end
 	end
 end)
+
+if UserInputService.TouchEnabled then
+	local fireButton = Instance.new("TextButton")
+	fireButton.Name = "FireButton"
+	fireButton.AnchorPoint = Vector2.new(1, 1)
+	fireButton.Position = UDim2.new(1, -20, 1, -80)
+	fireButton.Size = UDim2.fromOffset(110, 110)
+	fireButton.BackgroundColor3 = Color3.fromRGB(200, 60, 50)
+	fireButton.BackgroundTransparency = 0.25
+	fireButton.Text = "TIRER"
+	fireButton.Font = Enum.Font.GothamBold
+	fireButton.TextSize = 22
+	fireButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	fireButton.BorderSizePixel = 0
+	fireButton.Parent = screenGui
+
+	local fireCorner = Instance.new("UICorner")
+	fireCorner.CornerRadius = UDim.new(1, 0)
+	fireCorner.Parent = fireButton
+
+	fireButton.Activated:Connect(shoot)
+
+	local scopeButton = Instance.new("TextButton")
+	scopeButton.Name = "ScopeButton"
+	scopeButton.AnchorPoint = Vector2.new(1, 1)
+	scopeButton.Position = UDim2.new(1, -150, 1, -80)
+	scopeButton.Size = UDim2.fromOffset(110, 110)
+	scopeButton.BackgroundColor3 = Color3.fromRGB(70, 90, 160)
+	scopeButton.BackgroundTransparency = 0.25
+	scopeButton.Text = "LUNETTE"
+	scopeButton.Font = Enum.Font.GothamBold
+	scopeButton.TextSize = 18
+	scopeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	scopeButton.BorderSizePixel = 0
+	scopeButton.Parent = screenGui
+
+	local scopeCorner = Instance.new("UICorner")
+	scopeCorner.CornerRadius = UDim.new(1, 0)
+	scopeCorner.Parent = scopeButton
+
+	scopeButton.Activated:Connect(function()
+		setScoped(not scoped)
+	end)
+end
 
 updateHud()
