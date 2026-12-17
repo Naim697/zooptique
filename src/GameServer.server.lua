@@ -148,24 +148,28 @@ local function buildPart(props)
 end
 
 local function buildArena()
-	local ground = buildPart({
-		Name = "Sol",
-		Size = Vector3.new(1200, 1, 1200),
-		Position = Vector3.new(0, -0.5, 0),
-		Color = Color3.fromRGB(96, 142, 70),
-		Material = Enum.Material.Grass,
-	})
-	ground.Parent = workspace
+	if not workspace:FindFirstChild("Sol") then
+		local ground = buildPart({
+			Name = "Sol",
+			Size = Vector3.new(1200, 1, 1200),
+			Position = Vector3.new(0, -0.5, 0),
+			Color = Color3.fromRGB(96, 142, 70),
+			Material = Enum.Material.Grass,
+		})
+		ground.Parent = workspace
+	end
 
-	local spawnLocation = Instance.new("SpawnLocation")
-	spawnLocation.Size = Vector3.new(14, 1, 14)
-	spawnLocation.Position = Vector3.new(0, 0.5, 40)
-	spawnLocation.Anchored = true
-	spawnLocation.Neutral = true
-	spawnLocation.Color = Color3.fromRGB(70, 70, 80)
-	spawnLocation.Material = Enum.Material.Slate
-	spawnLocation.TopSurface = Enum.SurfaceType.Smooth
-	spawnLocation.Parent = workspace
+	if not workspace:FindFirstChildOfClass("SpawnLocation") then
+		local spawnLocation = Instance.new("SpawnLocation")
+		spawnLocation.Size = Vector3.new(14, 1, 14)
+		spawnLocation.Position = Vector3.new(0, 0.5, 40)
+		spawnLocation.Anchored = true
+		spawnLocation.Neutral = true
+		spawnLocation.Color = Color3.fromRGB(70, 70, 80)
+		spawnLocation.Material = Enum.Material.Slate
+		spawnLocation.TopSurface = Enum.SurfaceType.Smooth
+		spawnLocation.Parent = workspace
+	end
 
 	local sign = buildPart({
 		Name = "PanneauZooptique",
