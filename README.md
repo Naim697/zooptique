@@ -24,9 +24,19 @@ En mode Play, tout apparaît.
 | Se déplacer | ZQSD (ou WASD) |
 | Viser | Souris |
 | Tirer / capturer | **Clic gauche** |
-| Lunette (zoom) | **Clic droit maintenu** |
+| Lunette (zoom) | **Clic droit maintenu** (PC) ou bouton **LUNETTE** (mobile) |
+| Tirer (mobile) | Bouton **TIRER** |
 | Boutique | **B** ou bouton 🛒 en bas à gauche |
 | Sauter | Espace |
+
+### Nouveautés v2
+
+- **Fusil visible en main** : l'arme s'affiche à l'écran, se lève devant l'œil quand tu zones et produit un flash de bouche.
+- **Sons** : tir, capture réussie, fuite et montée de lunette.
+- **Marqueur de touche** : une croix dorée s'affiche quand une capture réussit.
+- **Modèles d'animaux améliorés** : pattes, museau, bois pour le cerf, ailes et bec pour l'aigle, grandes oreilles pour le lapin.
+- **Contrôles tactiles** : boutons TIRER et LUNETTE sur mobile.
+- **Éclairage amélioré** : plein soleil de début d'après-midi.
 
 ## 3. Comment jouer
 

@@ -1,15 +1,40 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+<roblox version="4">
 	<Item class="Workspace" referent="RBX_WS">
 		<Properties>
 			<string name="Name">Workspace</string>
 		</Properties>
-		<Item class="Part" referent="RBX_SPAWN">
+		<Item class="Part" referent="RBX_SOL">
+			<Properties>
+				<string name="Name">Sol</string>
+				<bool name="Anchored">true</bool>
+				<bool name="Locked">true</bool>
+				<Color3uint8 name="Color3uint8">4284517958</Color3uint8>
+				<Vector3 name="size">
+					<X>1200</X>
+					<Y>1</Y>
+					<Z>1200</Z>
+				</Vector3>
+				<CoordinateFrame name="CFrame">
+					<X>0</X>
+					<Y>-0.5</Y>
+					<Z>0</Z>
+					<R00>1</R00>
+					<R01>0</R01>
+					<R02>0</R02>
+					<R10>0</R10>
+					<R11>1</R11>
+					<R12>0</R12>
+					<R20>0</R20>
+					<R21>0</R21>
+					<R22>1</R22>
+				</CoordinateFrame>
+			</Properties>
+		</Item>
+		<Item class="SpawnLocation" referent="RBX_SPAWN">
 			<Properties>
 				<string name="Name">SpawnLocation</string>
 				<bool name="Anchored">true</bool>
 				<bool name="Neutral">true</bool>
-				<token name="TopSurface">0</token>
-				<token name="BottomSurface">0</token>
 				<Vector3 name="size">
 					<X>14</X>
 					<Y>1</Y>
@@ -41,11 +66,11 @@
 		<Properties>
 			<string name="Name">ServerScriptService</string>
 		</Properties>
-		<Item class="Script" referent="RBX_SRV">
-			<Properties>
-				<string name="Name">GameServer</string>
-				<string name="LinkedSource"><![CDATA[]]></string>
-				<ProtectedString name="Source"><![CDATA[-- ZOOPTIQUE — Script serveur principal
+	<Item class="Script" referent="RBX_SRV">
+		<Properties>
+			<bool name="Disabled">false</bool>
+			<string name="Name">GameServer</string>
+			<ProtectedString name="Source"><![CDATA[-- ZOOPTIQUE — Script serveur principal
 -- Génère l'arène, fait apparaître les créatures, gère le tir, la capture,
 -- la boutique, les revenus passifs du parc et la sauvegarde des joueurs.
 
@@ -53,6 +78,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local DataStoreService = game:GetService("DataStoreService")
+local Lighting = game:GetService("Lighting")
 
 local RNG = Random.new()
 
@@ -194,24 +220,28 @@ local function buildPart(props)
 end
 
 local function buildArena()
-	local ground = buildPart({
-		Name = "Sol",
-		Size = Vector3.new(1200, 1, 1200),
-		Position = Vector3.new(0, -0.5, 0),
-		Color = Color3.fromRGB(96, 142, 70),
-		Material = Enum.Material.Grass,
-	})
-	ground.Parent = workspace
+	if not workspace:FindFirstChild("Sol") then
+		local ground = buildPart({
+			Name = "Sol",
+			Size = Vector3.new(1200, 1, 1200),
+			Position = Vector3.new(0, -0.5, 0),
+			Color = Color3.fromRGB(96, 142, 70),
+			Material = Enum.Material.Grass,
+		})
+		ground.Parent = workspace
+	end
 
-	local spawnLocation = Instance.new("SpawnLocation")
-	spawnLocation.Size = Vector3.new(14, 1, 14)
-	spawnLocation.Position = Vector3.new(0, 0.5, 40)
-	spawnLocation.Anchored = true
-	spawnLocation.Neutral = true
-	spawnLocation.Color = Color3.fromRGB(70, 70, 80)
-	spawnLocation.Material = Enum.Material.Slate
-	spawnLocation.TopSurface = Enum.SurfaceType.Smooth
-	spawnLocation.Parent = workspace
+	if not workspace:FindFirstChildOfClass("SpawnLocation") then
+		local spawnLocation = Instance.new("SpawnLocation")
+		spawnLocation.Size = Vector3.new(14, 1, 14)
+		spawnLocation.Position = Vector3.new(0, 0.5, 40)
+		spawnLocation.Anchored = true
+		spawnLocation.Neutral = true
+		spawnLocation.Color = Color3.fromRGB(70, 70, 80)
+		spawnLocation.Material = Enum.Material.Slate
+		spawnLocation.TopSurface = Enum.SurfaceType.Smooth
+		spawnLocation.Parent = workspace
+	end
 
 	local sign = buildPart({
 		Name = "PanneauZooptique",
@@ -339,19 +369,21 @@ local function buildCreatureModel(species, variant, position, id)
 	})
 	head.Parent = model
 
-	local earLeft = buildPart({
-		Name = "EarLeft",
-		Size = Vector3.new(s * 0.14, s * 0.35, s * 0.1),
-		CFrame = head.CFrame * CFrame.new(-s * 0.18, s * 0.42, 0),
-		Color = color,
-		CanCollide = false,
-	})
-	earLeft.Parent = model
+	if species.name ~= "Lapin" then
+		local earLeft = buildPart({
+			Name = "EarLeft",
+			Size = Vector3.new(s * 0.14, s * 0.35, s * 0.1),
+			CFrame = head.CFrame * CFrame.new(-s * 0.18, s * 0.42, 0),
+			Color = color,
+			CanCollide = false,
+		})
+		earLeft.Parent = model
 
-	local earRight = earLeft:Clone()
-	earRight.Name = "EarRight"
-	earRight.CFrame = head.CFrame * CFrame.new(s * 0.18, s * 0.42, 0)
-	earRight.Parent = model
+		local earRight = earLeft:Clone()
+		earRight.Name = "EarRight"
+		earRight.CFrame = head.CFrame * CFrame.new(s * 0.18, s * 0.42, 0)
+		earRight.Parent = model
+	end
 
 	local tail = buildPart({
 		Name = "Tail",
@@ -361,6 +393,79 @@ local function buildCreatureModel(species, variant, position, id)
 		CanCollide = false,
 	})
 	tail.Parent = model
+
+	for i = 1, 4 do
+		local legX = (i % 2 == 0) and 1 or -1
+		local legZ = (i <= 2) and 1 or -1
+		local leg = buildPart({
+			Name = "Leg" .. i,
+			Size = Vector3.new(s * 0.16, s * 0.5, s * 0.16),
+			CFrame = body.CFrame * CFrame.new(legX * s * 0.35, -s * 0.45, legZ * s * 0.5),
+			Color = color,
+			CanCollide = false,
+		})
+		leg.Parent = model
+	end
+
+	local snout = buildPart({
+		Name = "Snout",
+		Size = Vector3.new(s * 0.25, s * 0.2, s * 0.3),
+		CFrame = head.CFrame * CFrame.new(0, -s * 0.08, -s * 0.38),
+		Color = Color3.fromRGB(70, 55, 45),
+		CanCollide = false,
+	})
+	snout.Parent = model
+
+	if species.name == "Cerf" then
+		for _, side in { -1, 1 } do
+			local antler = buildPart({
+				Name = "Antler",
+				Size = Vector3.new(s * 0.08, s * 0.5, s * 0.08),
+				CFrame = head.CFrame * CFrame.new(side * s * 0.2, s * 0.55, 0) * CFrame.Angles(0, 0, math.rad(side * 25)),
+				Color = Color3.fromRGB(160, 130, 90),
+				CanCollide = false,
+			})
+			antler.Parent = model
+			local antlerBranch = buildPart({
+				Name = "AntlerBranch",
+				Size = Vector3.new(s * 0.06, s * 0.3, s * 0.06),
+				CFrame = antler.CFrame * CFrame.new(side * s * 0.1, s * 0.2, 0) * CFrame.Angles(0, 0, math.rad(side * 40)),
+				Color = Color3.fromRGB(160, 130, 90),
+				CanCollide = false,
+			})
+			antlerBranch.Parent = model
+		end
+	elseif species.name == "Aigle" then
+		for _, side in { -1, 1 } do
+			local wing = buildPart({
+				Name = "Wing",
+				Size = Vector3.new(s * 0.9, s * 0.08, s * 0.6),
+				CFrame = body.CFrame * CFrame.new(side * s * 0.7, s * 0.15, 0) * CFrame.Angles(0, 0, math.rad(side * 12)),
+				Color = Color3.fromRGB(70, 62, 54),
+				CanCollide = false,
+			})
+			wing.Parent = model
+		end
+		local beak = buildPart({
+			Name = "Beak",
+			Size = Vector3.new(s * 0.14, s * 0.14, s * 0.3),
+			CFrame = head.CFrame * CFrame.new(0, -s * 0.05, -s * 0.42),
+			Color = Color3.fromRGB(240, 170, 50),
+			CanCollide = false,
+		})
+		beak.Parent = model
+	elseif species.name == "Lapin" then
+		for _, side in { -1, 1 } do
+			local bigEar = buildPart({
+				Name = "BigEar",
+				Size = Vector3.new(s * 0.14, s * 0.55, s * 0.08),
+				CFrame = head.CFrame * CFrame.new(side * s * 0.16, s * 0.5, 0) * CFrame.Angles(math.rad(-8), 0, math.rad(side * 10)),
+				Color = color,
+				CanCollide = false,
+			})
+			bigEar.Parent = model
+		end
+	end
 
 	local eyeLeft = buildPart({
 		Name = "EyeLeft",
@@ -922,11 +1027,13 @@ task.spawn(function()
 end)
 
 buildArena()
+Lighting.ClockTime = 14.5
+Lighting.Brightness = 2.2
+Lighting.OutdoorAmbient = Color3.fromRGB(120, 130, 145)
 initialSpawn()
 ]]></ProtectedString>
-				<bool name="Disabled">false</bool>
-			</Properties>
-		</Item>
+		</Properties>
+	</Item>
 	</Item>
 	<Item class="StarterPlayer" referent="RBX_SP">
 		<Properties>
@@ -936,11 +1043,11 @@ initialSpawn()
 			<Properties>
 				<string name="Name">StarterPlayerScripts</string>
 			</Properties>
-		<Item class="LocalScript" referent="RBX_CLI">
-			<Properties>
-				<string name="Name">ClientMain</string>
-				<string name="LinkedSource"><![CDATA[]]></string>
-				<ProtectedString name="Source"><![CDATA[-- ZOOPTIQUE — Script client principal
+	<Item class="LocalScript" referent="RBX_CLI">
+		<Properties>
+			<bool name="Disabled">false</bool>
+			<string name="Name">ClientMain</string>
+			<ProtectedString name="Source"><![CDATA[-- ZOOPTIQUE — Script client principal
 -- HUD, tir en vue première personne, lunette (zoom), boutique et notifications.
 
 local Players = game:GetService("Players")
@@ -948,6 +1055,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -983,6 +1091,90 @@ local state = {
 local scoped = false
 local lastShot = 0
 local shopOpen = false
+
+local playSound do
+	function playSound(soundName, playbackSpeed, volume)
+		local sound = Instance.new("Sound")
+		sound.SoundId = "rbxasset://sounds/" .. soundName
+		sound.PlaybackSpeed = playbackSpeed or 1
+		sound.Volume = volume or 0.5
+		sound.Parent = camera
+		sound:Play()
+		Debris:AddItem(sound, 3)
+	end
+end
+
+local viewmodelParts = {}
+local barrelPart
+
+local function buildViewmodel()
+	local model = Instance.new("Model")
+	model.Name = "RifleViewmodel"
+
+	local function addPart(name, size, color, material, offset)
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.Color = color
+		part.Material = material
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Massless = true
+		viewmodelParts[part] = offset
+		part.Parent = model
+		return part
+	end
+
+	addPart("Crosse", Vector3.new(0.22, 0.3, 1.1), Color3.fromRGB(112, 76, 46), Enum.Material.Wood, Vector3.new(0, -0.05, 0.95))
+	addPart("Corps", Vector3.new(0.16, 0.16, 1.5), Color3.fromRGB(45, 45, 52), Enum.Material.Metal, Vector3.new(0, 0, 0.2))
+	barrelPart = addPart("Canon", Vector3.new(0.09, 0.09, 1.1), Color3.fromRGB(30, 30, 34), Enum.Material.Metal, Vector3.new(0, 0.02, -0.85))
+	addPart("Lunette", Vector3.new(0.12, 0.12, 0.5), Color3.fromRGB(20, 20, 24), Enum.Material.Metal, Vector3.new(0, 0.17, 0.1))
+	addPart("Poignee", Vector3.new(0.12, 0.35, 0.16), Color3.fromRGB(60, 42, 26), Enum.Material.Wood, Vector3.new(0, -0.2, 0.55))
+
+	model.Parent = camera
+	return model
+end
+
+local viewmodel = buildViewmodel()
+
+RunService.RenderStepped:Connect(function()
+	local hipCFrame = scoped and CFrame.new(0, -0.11, -0.6) or CFrame.new(0.38, -0.32, -0.95)
+	local base = camera.CFrame * hipCFrame
+	for part, offset in viewmodelParts do
+		part.CFrame = base * CFrame.new(offset)
+	end
+end)
+
+local function drawMuzzleFlash()
+	if not barrelPart then
+		return
+	end
+	local muzzle = barrelPart.CFrame * CFrame.new(0, 0, -0.65)
+	local flash = Instance.new("Part")
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CanQuery = false
+	flash.CanTouch = false
+	flash.Material = Enum.Material.Neon
+	flash.Color = Color3.fromRGB(255, 220, 120)
+	flash.Shape = Enum.PartType.Ball
+	flash.Size = Vector3.new(0.35, 0.35, 0.35)
+	flash.CFrame = muzzle
+	flash.Parent = camera
+
+	local light = Instance.new("PointLight")
+	light.Brightness = 3
+	light.Range = 8
+	light.Color = flash.Color
+	light.Parent = flash
+
+	local tween = TweenService:Create(flash, TweenInfo.new(0.12), { Transparency = 1, Size = Vector3.new(0.6, 0.6, 0.6) })
+	tween:Play()
+	Debris:AddItem(flash, 0.2)
+end
 
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -1419,6 +1611,8 @@ local function shoot()
 		hitPosition = result.Position
 	end
 	drawBeam(origin + direction * 2, hitPosition)
+	drawMuzzleFlash()
+	playSound("snap.mp3", 0.55, 0.6)
 
 	shootEvent:FireServer(origin, direction)
 end
@@ -1430,6 +1624,10 @@ local function setScoped(active)
 	scoped = active
 	scopeFrame.Visible = active
 	crosshair.Visible = not active
+
+	if active then
+		playSound("swoosh.wav", 1.4, 0.35)
+	end
 
 	local targetFov = active and state.zoomFov or 70
 	local tween = TweenService:Create(camera, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = targetFov })
@@ -1468,31 +1666,94 @@ syncEvent.OnClientEvent:Connect(function(payload)
 	end
 end)
 
+local function showHitMarker()
+	local marker = Instance.new("Frame")
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	marker.Position = UDim2.fromScale(0.5, 0.5)
+	marker.Size = UDim2.fromOffset(26, 26)
+	marker.BackgroundTransparency = 1
+	marker.Parent = screenGui
+
+	for _, rotation in { 45, -45 } do
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position = UDim2.fromScale(0.5, 0.5)
+		line.Size = UDim2.fromOffset(24, 3)
+		line.Rotation = rotation
+		line.BackgroundColor3 = Color3.fromRGB(255, 240, 150)
+		line.BorderSizePixel = 0
+		line.Parent = marker
+	end
+
+	local tween = TweenService:Create(marker, TweenInfo.new(0.35), { Size = UDim2.fromOffset(40, 40) })
+	tween:Play()
+	task.delay(0.35, function()
+		marker:Destroy()
+	end)
+end
+
 notifyEvent.OnClientEvent:Connect(function(text)
 	if type(text) == "string" then
 		notify(text)
+		if string.find(text, "✅", 1, true) then
+			showHitMarker()
+			playSound("electronicpingshort.wav", 1.15, 0.5)
+		elseif string.find(text, "💨", 1, true) then
+			playSound("swoosh.wav", 0.9, 0.5)
+		elseif string.find(text, "🎯", 1, true) then
+			playSound("electronicpingshort.wav", 0.75, 0.5)
+		end
 	end
 end)
 
+if UserInputService.TouchEnabled then
+	local fireButton = Instance.new("TextButton")
+	fireButton.Name = "FireButton"
+	fireButton.AnchorPoint = Vector2.new(1, 1)
+	fireButton.Position = UDim2.new(1, -20, 1, -80)
+	fireButton.Size = UDim2.fromOffset(110, 110)
+	fireButton.BackgroundColor3 = Color3.fromRGB(200, 60, 50)
+	fireButton.BackgroundTransparency = 0.25
+	fireButton.Text = "TIRER"
+	fireButton.Font = Enum.Font.GothamBold
+	fireButton.TextSize = 22
+	fireButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	fireButton.BorderSizePixel = 0
+	fireButton.Parent = screenGui
+
+	local fireCorner = Instance.new("UICorner")
+	fireCorner.CornerRadius = UDim.new(1, 0)
+	fireCorner.Parent = fireButton
+
+	fireButton.Activated:Connect(shoot)
+
+	local scopeButton = Instance.new("TextButton")
+	scopeButton.Name = "ScopeButton"
+	scopeButton.AnchorPoint = Vector2.new(1, 1)
+	scopeButton.Position = UDim2.new(1, -150, 1, -80)
+	scopeButton.Size = UDim2.fromOffset(110, 110)
+	scopeButton.BackgroundColor3 = Color3.fromRGB(70, 90, 160)
+	scopeButton.BackgroundTransparency = 0.25
+	scopeButton.Text = "LUNETTE"
+	scopeButton.Font = Enum.Font.GothamBold
+	scopeButton.TextSize = 18
+	scopeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+	scopeButton.BorderSizePixel = 0
+	scopeButton.Parent = screenGui
+
+	local scopeCorner = Instance.new("UICorner")
+	scopeCorner.CornerRadius = UDim.new(1, 0)
+	scopeCorner.Parent = scopeButton
+
+	scopeButton.Activated:Connect(function()
+		setScoped(not scoped)
+	end)
+end
+
 updateHud()
 ]]></ProtectedString>
-				<bool name="Disabled">false</bool>
-			</Properties>
-		</Item>
-		</Item>
-	</Item>
-	<Item class="Lighting" referent="RBX_LIGHT">
-		<Properties>
-			<string name="Name">Lighting</string>
-			<float name="Brightness">2</float>
-			<float name="AmbientR">0.35</float>
-			<float name="AmbientG">0.35</float>
-			<float name="AmbientB">0.4</float>
 		</Properties>
 	</Item>
-	<Item class="SoundService" referent="RBX_SOUND">
-		<Properties>
-			<string name="Name">SoundService</string>
-		</Properties>
+		</Item>
 	</Item>
 </roblox>
